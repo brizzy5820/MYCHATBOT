@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Atelier Xenith — Concierge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@200;300;400&display=swap" rel="stylesheet"/>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0c0b09;
+      --surface:     #131210;
+      --surface-2:   #1a1815;
+      --border:      rgba(201,168,76,0.15);
+      --border-soft: rgba(255,255,255,0.05);
+      --gold:        #c9a84c;
+      --gold-dim:    rgba(201,168,76,0.55);
+      --gold-glow:   rgba(201,168,76,0.12);
+      --text:        #e8e0d0;
+      --text-muted:  #7a7060;
+      --user-bg:     rgba(201,168,76,0.10);
+      --bot-bg:      rgba(255,255,255,0.04);
+      --radius:      2px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Jost', sans-serif;
+      font-weight: 300;
+      letter-spacing: 0.02em;
+    }
+
+    /* ── Grain overlay ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    /* ── Layout ── */
+    .chat-shell {
+      position: relative; z-index: 1;
+      display: flex;
+      flex-direction: column;
+      width: min(480px, 100vw);
+      height: 100dvh;
+      margin: 0 auto;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    /* ── Header ── */
+    .chat-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 20px 24px 18px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(201,168,76,0.06) 0%, transparent 100%);
+      flex-shrink: 0;
+    }
+
+    .header-monogram {
+      width: 40px; height: 40px;
+      border: 1px solid var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 18px;
+      font-weight: 300;
+      color: var(--gold);
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+    }
+
+    .header-text {}
+    .header-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 17px;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      color: var(--text);
+      text-transform: uppercase;
+    }
+    .header-sub {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-status {
+      margin-left: auto;
+      display: flex; align-items: center; gap: 6px;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #5a8a5a;
+      box-shadow: 0 0 6px rgba(90,138,90,0.6);
+      animation: pulse-dot 2.8s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    /* ── Chat body ── */
+    .chat-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+
+    .chat-body::-webkit-scrollbar { width: 3px; }
+    .chat-body::-webkit-scrollbar-track { background: transparent; }
+    .chat-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* ── Welcome ── */
+    .welcome-block {
+      text-align: center;
+      padding: 28px 12px 12px;
+      animation: fadeUp 0.7s ease both;
+    }
+    .welcome-ornament {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 36px;
+      color: var(--gold-dim);
+      line-height: 1;
+      margin-bottom: 14px;
+    }
+    .welcome-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      font-weight: 300;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .welcome-body {
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      line-height: 1.7;
+      max-width: 300px;
+      margin: 0 auto 20px;
+    }
+
+    /* Quick prompts */
+    .quick-prompts {
+      display: flex; flex-wrap: wrap;
+      gap: 8px; justify-content: center;
+      margin-top: 4px;
+    }
+    .quick-prompt {
+      padding: 7px 14px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'Jost', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      border-radius: var(--radius);
+    }
+    .quick-prompt:hover {
+      border-color: var(--gold-dim);
+      color: var(--gold);
+      background: var(--gold-glow);
+    }
+
+    /* ── Messages ── */
+    .message {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      animation: fadeUp 0.35s ease both;
+    }
+    .user-message { flex-direction: row-reverse; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .bubble-avatar {
+      width: 28px; height: 28px; flex-shrink: 0;
+      border: 1px solid var(--gold-dim);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 12px;
+      color: var(--gold);
+      border-radius: var(--radius);
+      align-self: flex-start;
+      margin-top: 2px;
+    }
+
+    .bubble {
+      max-width: 75%;
+      padding: 12px 16px;
+      font-size: 13px;
+      line-height: 1.65;
+      letter-spacing: 0.025em;
+      border-radius: var(--radius);
+      word-break: break-word;
+    }
+
+    .bot-bubble {
+      background: var(--bot-bg);
+      border: 1px solid var(--border-soft);
+      color: var(--text);
+      border-top-left-radius: 0;
+    }
+
+    .user-bubble {
+      background: var(--user-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-top-right-radius: 0;
+    }
+
+    /* ── Typing indicator ── */
+    .typing-bubble {
+      display: flex; align-items: center;
+      gap: 5px;
+      padding: 14px 18px !important;
+      min-width: 60px;
+    }
+    .typing-bubble span {
+      display: block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--gold-dim);
+      animation: bounce-dot 1.3s ease-in-out infinite;
+    }
+    .typing-bubble span:nth-child(2) { animation-delay: 0.18s; }
+    .typing-bubble span:nth-child(3) { animation-delay: 0.36s; }
+
+    @keyframes bounce-dot {
+      0%, 60%, 100% { transform: translateY(0);   opacity: 0.4; }
+      30%            { transform: translateY(-5px); opacity: 1;   }
+    }
+
+    /* ── Input bar ── */
+    .chat-input-bar {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      flex-shrink: 0;
+    }
+
+    #userInput {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'Jost', sans-serif;
+      font-size: 13px;
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      padding: 8px 0;
+      caret-color: var(--gold);
+    }
+    #userInput::placeholder {
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 12px;
+    }
+    #userInput:disabled { opacity: 0.4; }
+
+    .input-divider {
+      width: 1px; height: 20px;
+      background: var(--border);
+      margin: 0 16px;
+      flex-shrink: 0;
+    }
+
+    #send {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 6px;
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.2s;
+      color: var(--gold);
+      flex-shrink: 0;
+    }
+    #send:hover { opacity: 0.7; }
+    #send:disabled { opacity: 0.25; cursor: default; }
+
+    #send svg { display: block; }
+
+    /* ── Footer ── */
+    .chat-footer {
+      text-align: center;
+      padding: 10px 0 14px;
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      opacity: 0.5;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="chat-shell">
+
+  <!-- Header -->
+  <header class="chat-header">
+    <div class="header-monogram">X</div>
+    <div class="header-text">
+      <div class="header-title">Atelier Xenith</div>
+      <div class="header-sub">Personal Concierge</div>
+    </div>
+    <div class="header-status">
+      <div class="status-dot"></div>
+      Available
+    </div>
+  </header>
+
+  <!-- Body -->
+  <div class="chat-body" id="chatBody">
+
+    <div class="welcome-block">
+      <div class="welcome-ornament">✦</div>
+      <div class="welcome-title">Welcome</div>
+      <p class="welcome-body">
+        I am Xen, your personal Atelier Xenith concierge. How may I assist you today?
+      </p>
+      <div class="quick-prompts">
+        <button class="quick-prompt" onclick="fillPrompt('Browse new arrivals')">New Arrivals</button>
+        <button class="quick-prompt" onclick="fillPrompt('What is your return policy?')">Returns</button>
+        <button class="quick-prompt" onclick="fillPrompt('Help me find a gift')">Gift Ideas</button>
+        <button class="quick-prompt" onclick="fillPrompt('Tell me about sizing')">Sizing Guide</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Input -->
+  <div class="chat-input-bar">
+    <input
+      type="text"
+      id="userInput"
+      placeholder="Ask anything about our collection…"
+      autocomplete="off"
+    />
+    <div class="input-divider"></div>
+    <button id="send" aria-label="Send">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12h14M12 5l7 7-7 7"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="chat-footer">Atelier Xenith · Private Concierge</div>
+
+</div>
+
+<script>
+// ─── Inline chat.js ────────────────────────────────────────────────────────
+let messages = [];
+let isWaiting = false;
+
+const chatBody  = document.getElementById("chatBody");
+const userInput = document.getElementById("userInput");
+const sendBtn   = document.getElementById("send");
+
+function escapeHtml(str) {
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function scrollToBottom() {
+  chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+function showTypingIndicator() {
+  const el = document.createElement("div");
+  el.className = "message bot-message typing-indicator";
+  el.id = "typingIndicator";
+  el.innerHTML = `
+    <div class="bubble-avatar">X</div>
+    <div class="bubble bot-bubble typing-bubble">
+      <span></span><span></span><span></span>
+    </div>
+  `;
+  chatBody.appendChild(el);
+  scrollToBottom();
+}
+
+function removeTypingIndicator() {
+  const el = document.getElementById("typingIndicator");
+  if (el) el.remove();
+}
+
+function appendMessage(role, text) {
+  const isBot = role === "assistant";
+  const wrapper = document.createElement("div");
+  wrapper.className = `message ${isBot ? "bot-message" : "user-message"}`;
+
+  if (isBot) {
+    wrapper.innerHTML = `
+      <div class="bubble-avatar">X</div>
+      <div class="bubble bot-bubble">${escapeHtml(text)}</div>
+    `;
+  } else {
+    wrapper.innerHTML = `
+      <div class="bubble user-bubble">${escapeHtml(text)}</div>
+    `;
+  }
+
+  chatBody.appendChild(wrapper);
+  scrollToBottom();
+}
+
+async function sendMessage(overrideText) {
+  if (isWaiting) return;
+
+  // Accept either an override string (from quick prompts) or read the input
+  const userMessage = (overrideText || userInput.value).trim();
+  if (!userMessage) return;
+
+  userInput.value = "";
+  userInput.disabled = true;
+  sendBtn.disabled = true;
+  isWaiting = true;
+
+  messages.push({ role: "user", content: userMessage });
+  appendMessage("user", userMessage);
+  showTypingIndicator();
+
+  try {
+    const res = await fetch("http://localhost:5000/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ history: messages })
+    });
+
+    // Try to parse JSON regardless of status code
+    let data;
+    try { data = await res.json(); }
+    catch { throw new Error("Invalid response from server."); }
+
+    if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
+
+    removeTypingIndicator();
+    appendMessage("assistant", data.reply);
+    messages.push({ role: "assistant", content: data.reply });
+
+  } catch (err) {
+    removeTypingIndicator();
+    // Show specific error vs generic network failure
+    const isNetwork = err.message.includes("Failed to fetch") || err.message.includes("NetworkError");
+    appendMessage(
+      "assistant",
+      isNetwork
+        ? "Unable to reach the concierge server. Please ensure it is running on port 5000."
+        : "My apologies — something went wrong. Please try again shortly."
+    );
+    console.error("[Xen error]", err.message);
+    // Roll back the failed user message from history
+    messages.pop();
+  } finally {
+    userInput.disabled = false;
+    sendBtn.disabled = false;
+    userInput.focus();
+    isWaiting = false;
+  }
+}
+
+function fillPrompt(text) {
+  // Pass the text directly — avoids any timing race with the input field
+  sendMessage(text);
+}
+
+sendBtn.addEventListener("click", () => sendMessage());
+userInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+</script>
+
+</body>
+</html>
